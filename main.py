@@ -8,10 +8,14 @@ Deterministic, standard library only.
 import hashlib
 import os
 
+# Sealed-scorer gate: entry must be 1-1000 chars of non-whitespace text.
+MIN_CHARS = 1
+MAX_CHARS = 1000
+
 ENTRY = (
     "Sauvage at Home \u2014 an original inspired-by recipe, not Dior's formula.\n"
     "\n"
-    "Concentrate (100 drops total). Mix base first, then heart, then top last "
+    "Concentrate (100 drops total, ≈ 5 ml; ×4 gives 20 ml). Mix base first, then heart, then top last "
     "so the bergamot stays bright: ambroxan 12 drops, vanilla absolute 10, "
     "cedarwood 8, lavender 22, Sichuan pepper 8, star anise 6, nutmeg 4, "
     "rosemary 2, Calabrian bergamot (bergapten-free/FCF) 28. "
@@ -31,13 +35,22 @@ ENTRY = (
 
 
 def main():
+    if not MIN_CHARS <= len(ENTRY) <= MAX_CHARS or not ENTRY.strip():
+        raise SystemExit(
+            "entry fails 1-1000 char gate: %d chars" % len(ENTRY)
+        )
     os.makedirs("/output", exist_ok=True)
     data = ENTRY.encode("utf-8")
     with open("/output/entry.txt", "wb") as f:
         f.write(data)
+    # Read back and verify: what landed on disk must be byte-identical.
+    with open("/output/entry.txt", "rb") as f:
+        written = f.read()
+    if written != data:
+        raise SystemExit("read-back mismatch on /output/entry.txt")
     print(
-        "wrote /output/entry.txt: %d chars, sha256 %s"
-        % (len(ENTRY), hashlib.sha256(data).hexdigest())
+        "wrote + verified /output/entry.txt: %d chars, sha256 %s"
+        % (len(ENTRY), hashlib.sha256(written).hexdigest())
     )
 
 
